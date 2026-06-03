@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a5c2a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WSC Workplan">
+  <title>Western Seed — Workplan</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ── TOKENS ── */
+:root {
+  --green-900: #0f2318;
+  --green-800: #1a3c28;
+  --green-700: #1a5c2a;
+  --green-600: #277a3a;
+  --green-400: #4caf68;
+  --green-200: #a8d5b0;
+  --green-100: #e8f5eb;
+  --green-50:  #f0faf2;
+  --amber:     #f59e0b;
+  --red:       #ef4444;
+  --red-light: #fef2f2;
+  --white:     #ffffff;
+  --gray-50:   #f9fafb;
+  --gray-100:  #f3f4f6;
+  --gray-200:  #e5e7eb;
+  --gray-400:  #9ca3af;
+  --gray-600:  #4b5563;
+  --gray-800:  #1f2937;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.08);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.10);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.14);
+  --radius:    12px;
+  --radius-lg: 20px;
+  --font:      'Plus Jakarta Sans', sans-serif;
+  --mono:      'DM Mono', monospace;
+}
+
+/* ── RESET ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:var(--font);background:var(--green-900);color:var(--gray-800)}
+button,input,select,textarea{font-family:var(--font);outline:none}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* ── APP SHELL ── */
+#app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--green-900);
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--green-900);
+  padding: 52px 20px 16px;
+  flex-shrink: 0;
+  position: relative;
+}
+.app-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 70% 0%, rgba(76,175,104,.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--green-700);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green-200);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.sync-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255,255,255,.08);
+  color: var(--green-200);
+  border: 1px solid rgba(255,255,255,.1);
+  transition: all .3s;
+}
+.sync-badge.offline { color: #fbbf24; border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.08); }
+.sync-badge.syncing { color: #60d394; }
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sync-badge.offline .sync-dot { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.greeting {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1.2;
+  margin-top: 12px;
+}
+.greeting span { color: var(--green-400); }
+.sub-greeting {
+  font-size: 13px;
+  color: var(--green-200);
+  margin-top: 4px;
+  opacity: .8;
+}
+
+/* ── SCREEN CONTAINER ── */
+.screens {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: var(--gray-50);
+  border-radius: 24px 24px 0 0;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 20px 16px 100px;
+  display: none;
+  -webkit-overflow-scrolling: touch;
+}
+.screen.active { display: block; animation: slideUp .25s ease; }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--white);
+  border-top: 1px solid var(--gray-200);
+  display: flex;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  z-index: 100;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.06);
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  background: none;
+  border: none;
+  color: var(--gray-400);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  transition: color .2s;
+  position: relative;
+}
+.nav-item.active { color: var(--green-700); }
+.nav-item .nav-icon { font-size: 22px; line-height: 1; }
+.nav-item .nav-badge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 18px);
+  background: var(--red);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+}
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--gray-400);
+  margin-bottom: 12px;
+}
+
+/* ── STAT GRID ── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stat-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--green-700);
+  line-height: 1;
+  font-family: var(--mono);
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--gray-400);
+  margin-top: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* ── VISIT CARDS ── */
+.visit-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--gray-200);
+  margin-bottom: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.visit-card-header {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--gray-100);
+}
+.visit-number {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-700);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.visit-customer { font-size: 15px; font-weight: 700; color: var(--gray-800); }
+.visit-meta { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+.visit-status {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.status-pending  { background: #fef3c7; color: #92400e; }
+.status-visited  { background: var(--green-100); color: var(--green-700); }
+.status-missed   { background: var(--red-light); color: var(--red); }
+.visit-card-body { padding: 12px 16px; }
+.visit-detail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--gray-600);
+  margin-bottom: 6px;
+}
+.visit-detail:last-child { margin-bottom: 0; }
+.detail-icon { width: 16px; text-align: center; flex-shrink: 0; }
+.visit-actions { padding: 12px 16px; border-top: 1px solid var(--gray-100); display: flex; gap: 8px; }
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--green-700); color: var(--white); flex: 1; }
+.btn-primary:active { background: var(--green-800); }
+.btn-secondary { background: var(--gray-100); color: var(--gray-600); }
+.btn-danger { background: var(--red-light); color: var(--red); }
+.btn-full { width: 100%; }
+.btn-lg { padding: 15px 24px; font-size: 16px; border-radius: var(--radius); }
+
+/* ── FORMS ── */
+.form-section { margin-bottom: 20px; }
+.form-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--green-700);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-600);
+  margin-bottom: 6px;
+}
+.form-label .req { color: var(--red); }
+.form-control {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 10px;
+  font-size: 15px;
+  color: var(--gray-800);
+  background: var(--white);
+  transition: border-color .2s;
+  -webkit-appearance: none;
+}
+.form-control:focus { border-color: var(--green-700); }
+.form-control::placeholder { color: var(--gray-400); }
+select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+textarea.form-control { resize: none; min-height: 88px; }
+.day-block {
+  background: var(--gray-50);
+  border: 1.5px solid var(--gray-200);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.day-block-header {
+  padding: 10px 14px;
+  background: var(--green-50);
+  border-bottom: 1px solid var(--gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.day-name { font-size: 13px; font-weight: 700; color: var(--green-700); }
+.day-count { font-size: 11px; color: var(--gray-400); font-family: var(--mono); }
+.day-block-body { padding: 12px 14px; }
+.visit-entry {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  position: relative;
+}
+.visit-entry-num {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gray-400);
+  font-family: var(--mono);
+  margin-bottom: 8px;
+}
+.visit-entry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.visit-entry-full { grid-column: 1 / -1; }
+.mini-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--gray-800);
+  background: var(--white);
+  -webkit-appearance: none;
+}
+.mini-input:focus { border-color: var(--green-700); outline: none; }
+.remove-visit {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--red-light);
+  color: var(--red);
+  border: none;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.add-visit-btn {
+  width: 100%;
+  padding: 8px;
+  background: none;
+  border: 1.5px dashed var(--gray-200);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--green-700);
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 4px;
+}
+.add-visit-btn:active { background: var(--green-50); }
+
+/* ── OFFLINE QUEUE BANNER ── */
+.queue-banner {
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.queue-banner-icon { font-size: 20px; flex-shrink: 0; }
+.queue-banner-text { font-size: 13px; color: #92400e; }
+.queue-banner-text strong { display: block; font-weight: 700; margin-bottom: 2px; }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--gray-800);
+}
+.section-link { font-size: 13px; color: var(--green-700); font-weight: 600; }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--gray-400);
+}
+.empty-state-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state h3 { font-size: 16px; font-weight: 700; color: var(--gray-600); margin-bottom: 6px; }
+.empty-state p { font-size: 14px; line-height: 1.6; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--gray-800);
+  color: var(--white);
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: all .3s;
+  z-index: 999;
+  white-space: nowrap;
+  max-width: 90vw;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  padding: 0;
+}
+.modal-overlay.open { display: flex; animation: fadeIn .2s; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.modal {
+  background: var(--white);
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 20px 20px max(20px, env(safe-area-inset-bottom));
+  animation: slideUpModal .25s ease;
+}
+@keyframes slideUpModal { from{transform:translateY(100%)} to{transform:translateY(0)} }
+.modal-handle {
+  width: 40px;
+  height: 4px;
+  background: var(--gray-200);
+  border-radius: 2px;
+  margin: 0 auto 16px;
+}
+.modal-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gray-800);
+  margin-bottom: 4px;
+}
+.modal-subtitle {
+  font-size: 13px;
+  color: var(--gray-400);
+  margin-bottom: 20px;
+}
+
+/* ── PROFILE SCREEN ── */
+.profile-header {
+  background: linear-gradient(135deg, var(--green-700), var(--green-800));
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 12px;
+  color: var(--white);
+  position: relative;
+  overflow: hidden;
+}
+.profile-header::before {
+  content: '🌱';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 64px;
+  opacity: .2;
+}
+.profile-name { font-size: 22px; font-weight: 800; }
+.profile-region { font-size: 13px; opacity: .8; margin-top: 4px; }
+.profile-email { font-size: 12px; font-family: var(--mono); opacity: .6; margin-top: 8px; }
+
+/* ── HISTORY ITEM ── */
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--gray-200);
+  margin-bottom: 8px;
+}
+.history-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.history-info { flex: 1; min-width: 0; }
+.history-title { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+.history-date { font-size: 12px; color: var(--gray-400); margin-top: 2px; font-family: var(--mono); }
+.history-status { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+
+/* ── CHECKBOX GROUP ── */
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.checkbox-option { display: none; }
+.checkbox-label {
+  padding: 7px 12px;
+  border-radius: 20px;
+  border: 1.5px solid var(--gray-200);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--gray-600);
+  transition: all .15s;
+  user-select: none;
+}
+.checkbox-option:checked + .checkbox-label {
+  background: var(--green-700);
+  color: var(--white);
+  border-color: var(--green-700);
+}
+
+/* ── LOADING SPINNER ── */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid rgba(255,255,255,.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ── HEADER ── -->
+  <div class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">🌱</div>
+        <span class="brand-name">Western Seed</span>
+      </div>
+      <div class="sync-badge" id="syncBadge">
+        <div class="sync-dot"></div>
+        <span id="syncLabel">Online</span>
+      </div>
+    </div>
+    <div class="greeting">Good morning, <span id="greetingName">Field Technician</span>! 👋</div>
+    <div class="sub-greeting" id="greetingDate">Loading your schedule...</div>
+  </div>
+
+  <!-- ── SCREENS ── -->
+  <div class="screens">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+
+      <!-- Offline queue banner -->
+      <div class="queue-banner" id="queueBanner" style="display:none">
+        <div class="queue-banner-icon">⏳</div>
+        <div class="queue-banner-text">
+          <strong id="queueCount">0 submissions pending</strong>
+          They will sync automatically when you go online.
+        </div>
+      </div>
+
+      <!-- Today's stats -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statPlanned">—</div>
+          <div class="stat-label">Planned Today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statVisited" style="color:var(--green-600)">—</div>
+          <div class="stat-label">Visited</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statPending" style="color:var(--amber)">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statRate" style="color:var(--green-600)">—</div>
+          <div class="stat-label">Visit Rate</div>
+        </div>
+      </div>
+
+      <!-- Today's visits -->
+      <div class="section-header">
+        <div class="section-title">Today's Visits</div>
+        <div class="section-link" id="dateLabel"></div>
+      </div>
+      <div id="todayVisits">
+        <div class="empty-state">
+          <div class="empty-state-icon">📅</div>
+          <h3>No visits loaded</h3>
+          <p>Your manager needs to approve your workplan, or no visits are scheduled for today.</p>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="section-header" style="margin-top:8px">
+        <div class="section-title">Quick Actions</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button class="btn btn-primary" onclick="showScreen('workplan')" style="padding:14px">
+          📋 Submit Workplan
+        </button>
+        <button class="btn" style="background:var(--green-100);color:var(--green-700);padding:14px;font-size:14px;font-weight:700;border-radius:10px;border:none" onclick="showScreen('history')">
+          📊 My History
+        </button>
+      </div>
+    </div>
+
+    <!-- WORKPLAN SUBMISSION -->
+    <div class="screen" id="screen-workplan">
+      <div class="section-title" style="margin-bottom:4px">📋 Weekly Workplan</div>
+      <p style="font-size:13px;color:var(--gray-400);margin-bottom:16px">Plan your visits for the coming week. Submit every Saturday.</p>
+
+      <!-- FT Details (pre-filled from profile) -->
+      <div class="form-section">
+        <div class="form-section-title">👤 Your Details</div>
+        <div class="form-group">
+          <label class="form-label">Full Name <span class="req">*</span></label>
+          <select class="form-control" id="wp_ftName">
+            <option value="">Select your name...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address <span class="req">*</span></label>
+          <input type="email" class="form-control" id="wp_ftEmail" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Region <span class="req">*</span></label>
+          <select class="form-control" id="wp_region">
+            <option value="">Select region...</option>
+            <option>Rift Valley</option>
+            <option>Western</option>
+            <option>Nyanza</option>
+            <option>Central</option>
+            <option>Eastern</option>
+            <option>Coast</option>
+            <option>Nairobi</option>
+            <option>North Eastern</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Week Starting <span class="req">*</span></label>
+          <input type="date" class="form-control" id="wp_weekStart">
+        </div>
+      </div>
+
+      <!-- Daily visits -->
+      <div class="form-section">
+        <div class="form-section-title">📅 Planned Visits by Day</div>
+        <p style="font-size:12px;color:var(--gray-400);margin-bottom:12px">Add all customers you plan to visit each day.</p>
+
+        <div id="daysContainer"></div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-section">
+        <div class="form-section-title">📝 Notes</div>
+        <div class="form-group">
+          <label class="form-label">Special requests or notes for your manager</label>
+          <textarea class="form-control" id="wp_notes" placeholder="Optional — any context for your manager..."></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" id="submitWorkplanBtn" onclick="submitWorkplan()">
+        Submit Workplan
+      </button>
+      <p style="text-align:center;font-size:12px;color:var(--gray-400);margin-top:10px">
+        If you're offline, your workplan will be saved and submitted automatically when you reconnect.
+      </p>
+    </div>
+
+    <!-- DAILY REPORT -->
+    <div class="screen" id="screen-report">
+      <div class="section-title" style="margin-bottom:4px">✍️ Daily Call Report</div>
+      <p style="font-size:13px;color:var(--gray-400);margin-bottom:16px">Report on each visit. Complete after every customer interaction.</p>
+
+      <div class="form-section">
+        <div class="form-section-title">📍 Visit Details</div>
+
+        <div class="form-group">
+          <label class="form-label">Task ID <span class="req">*</span></label>
+          <input type="text" class="form-control" id="rpt_taskId" placeholder="e.g. WP-20240701-5823-MON1" style="font-family:var(--mono);font-size:13px">
+          <p style="font-size:11px;color:var(--gray-400);margin-top:4px">From your morning reminder — or tap a visit card on the Home screen</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Your Name <span class="req">*</span></label>
+          <input type="text" class="form-control" id="rpt_ftName">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Your Email <span class="req">*</span></label>
+          <input type="email" class="form-control" id="rpt_ftEmail">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Visit Date <span class="req">*</span></label>
+          <input type="date" class="form-control" id="rpt_date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Customer / Farm Name <span class="req">*</span></label>
+          <input type="text" class="form-control" id="rpt_customer" placeholder="e.g. Kariuki Farm">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Farmer / Contact Name</label>
+          <input type="text" class="form-control" id="rpt_farmer" placeholder="Person you met">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location / GPS</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" class="form-control" id="rpt_location" placeholder="Village or coordinates" style="flex:1">
+            <button class="btn btn-secondary" onclick="getLocation()" style="padding:12px;flex-shrink:0;font-size:18px;border-radius:10px;border:1.5px solid var(--gray-200)">📍</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Acreage under Western Seed</label>
+          <input type="number" class="form-control" id="rpt_acreage" placeholder="e.g. 4.5" step="0.5" min="0">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">🌽 Products & Orders</div>
+        <div class="form-group">
+          <label class="form-label">Products Discussed</label>
+          <div class="checkbox-group" id="productsGroup">
+            <input type="checkbox" class="checkbox-option" id="p1" name="products" value="HARAKA WH101"><label class="checkbox-label" for="p1">HARAKA WH101</label>
+            <input type="checkbox" class="checkbox-option" id="p2" name="products" value="HARAKA WH301"><label class="checkbox-label" for="p2">HARAKA WH301</label>
+            <input type="checkbox" class="checkbox-option" id="p3" name="products" value="Sungold F1"><label class="checkbox-label" for="p3">Sungold F1</label>
+            <input type="checkbox" class="checkbox-option" id="p4" name="products" value="Kenya Fahari"><label class="checkbox-label" for="p4">Kenya Fahari</label>
+            <input type="checkbox" class="checkbox-option" id="p5" name="products" value="Mbegu Bora"><label class="checkbox-label" for="p5">Mbegu Bora</label>
+            <input type="checkbox" class="checkbox-option" id="p6" name="products" value="Other"><label class="checkbox-label" for="p6">Other</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Order Taken?</label>
+          <div style="display:flex;gap:8px">
+            <input type="radio" name="orderTaken" id="orderYes" value="Yes" class="checkbox-option">
+            <label class="checkbox-label" for="orderYes" style="border-radius:10px">✅ Yes</label>
+            <input type="radio" name="orderTaken" id="orderNo" value="No" class="checkbox-option">
+            <label class="checkbox-label" for="orderNo" style="border-radius:10px">❌ No</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Order Details</label>
+          <textarea class="form-control" id="rpt_orderDetails" placeholder="Product code, quantity, delivery preference..." rows="2"></textarea>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">📊 Visit Outcome</div>
+        <div class="form-group">
+          <label class="form-label">Visit Status <span class="req">*</span></label>
+          <div style="display:flex;gap:8px">
+            <input type="radio" name="visitStatus" id="vsVisited" value="Visited" class="checkbox-option" checked>
+            <label class="checkbox-label" for="vsVisited" style="border-radius:10px;background:var(--green-100);color:var(--green-700);border-color:var(--green-700)">✅ Visited</label>
+            <input type="radio" name="visitStatus" id="vsMissed" value="Not Visited" class="checkbox-option">
+            <label class="checkbox-label" for="vsMissed" style="border-radius:10px">❌ Not Visited</label>
+          </div>
+        </div>
+        <div class="form-group" id="reasonGroup" style="display:none">
+          <label class="form-label">Reason Not Visited <span class="req">*</span></label>
+          <textarea class="form-control" id="rpt_reason" placeholder="e.g. Farmer was away, road was impassable..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Next Steps / Follow-up</label>
+          <textarea class="form-control" id="rpt_nextSteps" placeholder="What happens next with this customer?"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Manager Observations</label>
+          <textarea class="form-control" id="rpt_notes" placeholder="Any observations for your manager..." rows="2"></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" id="submitReportBtn" onclick="submitReport()">
+        Submit Call Report
+      </button>
+      <p style="text-align:center;font-size:12px;color:var(--gray-400);margin-top:10px">
+        Saved offline automatically if no internet connection.
+      </p>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="screen" id="screen-history">
+      <div class="section-title" style="margin-bottom:16px">📊 My Activity</div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="histTotal">—</div>
+          <div class="stat-label">This Week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="histVisited" style="color:var(--green-600)">—</div>
+          <div class="stat-label">Visited</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="histOrders" style="color:var(--amber)">—</div>
+          <div class="stat-label">Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="histRate" style="color:var(--green-600)">—</div>
+          <div class="stat-label">Rate</div>
+        </div>
+      </div>
+      <div class="section-title" style="margin-bottom:12px">Recent Submissions</div>
+      <div id="historyList">
+        <div class="empty-state">
+          <div class="empty-state-icon">📭</div>
+          <h3>No history yet</h3>
+          <p>Your submitted workplans and call reports will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="screen-profile">
+      <div class="profile-header">
+        <div class="profile-name" id="profileName">—</div>
+        <div class="profile-region" id="profileRegion">—</div>
+        <div class="profile-email" id="profileEmail">—</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">My Details</div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <select class="form-control" id="prof_name">
+            <option value="">Select your name...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" id="prof_email" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Region</label>
+          <select class="form-control" id="prof_region">
+            <option value="">Select region...</option>
+            <option>Rift Valley</option>
+            <option>Western</option>
+            <option>Nyanza</option>
+            <option>Central</option>
+            <option>Eastern</option>
+            <option>Coast</option>
+            <option>Nairobi</option>
+            <option>North Eastern</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveProfile()" style="margin-top:4px">Save Profile</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">App Info</div>
+        <div style="font-size:13px;color:var(--gray-600);line-height:2">
+          <div>Version: <strong>1.0.0</strong></div>
+          <div>Backend: <strong>Google Sheets + Apps Script</strong></div>
+          <div>Offline: <strong>✅ Enabled</strong></div>
+          <div id="queueInfo">Queued items: <strong>0</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Offline Queue</div>
+        <p style="font-size:13px;color:var(--gray-600);margin-bottom:12px">
+          Submissions saved while offline. They sync automatically when you go online.
+        </p>
+        <button class="btn btn-secondary btn-full" onclick="syncNow()">🔄 Sync Now</button>
+        <button class="btn btn-danger btn-full" style="margin-top:8px" onclick="clearQueue()">🗑️ Clear Queue</button>
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+
+  <!-- ── BOTTOM NAV ── -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showScreen('home')" id="nav-home">
+      <span class="nav-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="showScreen('workplan')" id="nav-workplan">
+      <span class="nav-icon">📋</span>
+      <span>Workplan</span>
+    </button>
+    <button class="nav-item" onclick="showScreen('report')" id="nav-report">
+      <span class="nav-icon">✍️</span>
+      <span>Report</span>
+    </button>
+    <button class="nav-item" onclick="showScreen('history')" id="nav-history">
+      <span class="nav-icon">📊</span>
+      <span>History</span>
+    </button>
+    <button class="nav-item" onclick="showScreen('profile')" id="nav-profile">
+      <span class="nav-icon">👤</span>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Report modal trigger -->
+  <div class="modal-overlay" id="reportModal">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="modalTitle">Submit Report</div>
+      <div class="modal-subtitle" id="modalSubtitle"></div>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ============================================================
+//  WESTERN SEED PWA — APP LOGIC
+// ============================================================
+
+// ── CONFIG — update with your real values ──────────────────
+const CONFIG = {
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzKDUAhH0JPRMUV8zVBMiG3A3gOjUvJCTwNwHvG98qjGxt1gaNGYDr-8kk4NzmGmiBu/exec',
+  FT_NAMES: [
+    // Add all Field Technician names here — must match Team_Directory tab exactly
+    'Arnold Ojenda',
+    'James Mwangi',
+    'Mary Njeri',
+    'Peter Ochieng',
+    'Grace Wambui',
+    // Add more FT names here...
+  ],
+  OFFLINE_QUEUE_KEY: 'wsc_offline_queue',
+  PROFILE_KEY:       'wsc_profile',
+  TASKS_KEY:         'wsc_tasks',
+  HISTORY_KEY:       'wsc_history',
+};
+
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+// ── STATE ──────────────────────────────────────────────────
+let isOnline   = navigator.onLine;
+let profile    = {};
+let todayTasks = [];
+
+// ── INIT ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  registerSW();
+  loadProfile();
+  initGreeting();
+  initWorkplanForm();
+  prefillReportForm();
+  loadTodayTasks();
+  loadHistory();
+  checkOnlineStatus();
+  checkOfflineQueue();
+
+  window.addEventListener('online',  () => { isOnline = true;  updateSyncBadge(); syncOfflineQueue(); });
+  window.addEventListener('offline', () => { isOnline = false; updateSyncBadge(); });
+
+  // Visit status toggle
+  document.querySelectorAll('input[name="visitStatus"]').forEach(r => {
+    r.addEventListener('change', () => {
+      document.getElementById('reasonGroup').style.display =
+        document.querySelector('input[name="visitStatus"]:checked')?.value === 'Not Visited' ? 'block' : 'none';
+    });
+  });
+});
+
+// ── SERVICE WORKER ─────────────────────────────────────────
+function registerSW() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      console.log('SW registered:', reg.scope);
+    }).catch(err => console.log('SW error:', err));
+
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data.type === 'SYNC_NOW') syncOfflineQueue();
+    });
+  }
+}
+
+// ── NAVIGATION ─────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name)?.classList.add('active');
+}
+
+// ── GREETING ───────────────────────────────────────────────
+function initGreeting() {
+  const now  = new Date();
+  const hour = now.getHours();
+  const greetings = { morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening' };
+  const g = hour < 12 ? greetings.morning : hour < 17 ? greetings.afternoon : greetings.evening;
+
+  document.querySelector('.greeting').innerHTML =
+    `${g}, <span id="greetingName">${profile.name || 'Field Technician'}</span>! 👋`;
+  document.getElementById('greetingDate').textContent =
+    now.toLocaleDateString('en-KE', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('dateLabel').textContent =
+    now.toLocaleDateString('en-KE', { day:'numeric', month:'short' });
+}
+
+// ── PROFILE ────────────────────────────────────────────────
+function loadProfile() {
+  profile = JSON.parse(localStorage.getItem(CONFIG.PROFILE_KEY) || '{}');
+
+  // Populate FT name dropdowns
+  const nameSelects = ['wp_ftName','prof_name'];
+  nameSelects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    CONFIG.FT_NAMES.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      if (name === profile.name) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+
+  if (profile.email)  { document.getElementById('wp_ftEmail').value  = profile.email;  document.getElementById('prof_email').value  = profile.email; }
+  if (profile.region) { document.getElementById('wp_region').value   = profile.region; document.getElementById('prof_region').value = profile.region; }
+
+  // Profile screen
+  document.getElementById('profileName').textContent   = profile.name   || 'Not set';
+  document.getElementById('profileRegion').textContent = profile.region || 'Not set';
+  document.getElementById('profileEmail').textContent  = profile.email  || 'Not set';
+
+  // Pre-fill report form
+  if (profile.name)  document.getElementById('rpt_ftName').value  = profile.name;
+  if (profile.email) document.getElementById('rpt_ftEmail').value = profile.email;
+}
+
+function saveProfile() {
+  profile = {
+    name:   document.getElementById('prof_name').value,
+    email:  document.getElementById('prof_email').value,
+    region: document.getElementById('prof_region').value,
+  };
+  if (!profile.name || !profile.email) { showToast('⚠️ Please fill in name and email'); return; }
+  localStorage.setItem(CONFIG.PROFILE_KEY, JSON.stringify(profile));
+  document.getElementById('profileName').textContent   = profile.name;
+  document.getElementById('profileRegion').textContent = profile.region;
+  document.getElementById('profileEmail').textContent  = profile.email;
+  showToast('✅ Profile saved!');
+  initGreeting();
+}
+
+// ── WORKPLAN FORM ──────────────────────────────────────────
+function initWorkplanForm() {
+  // Set default week start to next Monday
+  const today = new Date();
+  const day   = today.getDay();
+  const diff  = day === 0 ? 1 : 8 - day;
+  const nextMonday = new Date(today);
+  nextMonday.setDate(today.getDate() + diff);
+  document.getElementById('wp_weekStart').value = nextMonday.toISOString().split('T')[0];
+
+  // Build day blocks
+  const container = document.getElementById('daysContainer');
+  DAYS.forEach((day, idx) => {
+    const block = document.createElement('div');
+    block.className = 'day-block';
+    block.id = 'day-block-' + idx;
+    block.innerHTML = `
+      <div class="day-block-header">
+        <span class="day-name">${day}</span>
+        <span class="day-count" id="count-${idx}">0 visits</span>
+      </div>
+      <div class="day-block-body" id="entries-${idx}"></div>
+      <div style="padding:0 14px 12px">
+        <button class="add-visit-btn" onclick="addVisitEntry(${idx})">+ Add Visit</button>
+      </div>`;
+    container.appendChild(block);
+  });
+}
+
+function addVisitEntry(dayIdx) {
+  const container = document.getElementById('entries-' + dayIdx);
+  const count     = container.querySelectorAll('.visit-entry').length + 1;
+
+  const entry = document.createElement('div');
+  entry.className = 'visit-entry';
+  entry.innerHTML = `
+    <div class="visit-entry-num">VISIT ${count}</div>
+    <button class="remove-visit" onclick="this.parentElement.remove();updateDayCount(${dayIdx})">×</button>
+    <div class="visit-entry-grid">
+      <input class="mini-input visit-entry-full" type="text" placeholder="Customer / Farm name *" data-field="customer">
+      <input class="mini-input" type="text" placeholder="Location *" data-field="location">
+      <input class="mini-input" type="text" placeholder="Purpose / Objective" data-field="purpose">
+    </div>`;
+  container.appendChild(entry);
+  updateDayCount(dayIdx);
+  entry.querySelector('input').focus();
+}
+
+function updateDayCount(dayIdx) {
+  const count = document.getElementById('entries-' + dayIdx).querySelectorAll('.visit-entry').length;
+  document.getElementById('count-' + dayIdx).textContent = count + (count === 1 ? ' visit' : ' visits');
+}
+
+function collectWorkplanData() {
+  const dayVisits = {};
+  DAYS.forEach((day, idx) => {
+    const entries = document.getElementById('entries-' + idx).querySelectorAll('.visit-entry');
+    const visits  = [];
+    entries.forEach(entry => {
+      const customer = entry.querySelector('[data-field="customer"]').value.trim();
+      const location = entry.querySelector('[data-field="location"]').value.trim();
+      const purpose  = entry.querySelector('[data-field="purpose"]').value.trim();
+      if (customer) visits.push(`${customer}|${location}|${purpose}`);
+    });
+    dayVisits[day] = visits.join(',');
+  });
+  return dayVisits;
+}
+
+async function submitWorkplan() {
+  const name      = document.getElementById('wp_ftName').value;
+  const email     = document.getElementById('wp_ftEmail').value;
+  const region    = document.getElementById('wp_region').value;
+  const weekStart = document.getElementById('wp_weekStart').value;
+
+  if (!name || !email || !region || !weekStart) {
+    showToast('⚠️ Please fill in all required fields'); return;
+  }
+
+  const visits = collectWorkplanData();
+  const hasVisits = Object.values(visits).some(v => v.trim() !== '');
+  if (!hasVisits) { showToast('⚠️ Please add at least one planned visit'); return; }
+
+  const payload = {
+    action:    'workplan',
+    timestamp: new Date().toISOString(),
+    ftName:    name,
+    ftEmail:   email,
+    region,
+    weekStart,
+    monday:    visits['Monday']    || '',
+    tuesday:   visits['Tuesday']   || '',
+    wednesday: visits['Wednesday'] || '',
+    thursday:  visits['Thursday']  || '',
+    friday:    visits['Friday']    || '',
+    saturday:  visits['Saturday']  || '',
+    notes:     document.getElementById('wp_notes').value,
+  };
+
+  await submitWithOfflineFallback(payload, 'submitWorkplanBtn', 'Workplan submitted! ✅ Your manager will review it shortly.');
+}
+
+// ── DAILY REPORT ───────────────────────────────────────────
+function prefillReportForm() {
+  document.getElementById('rpt_date').value = new Date().toISOString().split('T')[0];
+}
+
+function fillReportFromTask(task) {
+  document.getElementById('rpt_taskId').value   = task.taskId   || '';
+  document.getElementById('rpt_ftName').value   = task.ftName   || profile.name  || '';
+  document.getElementById('rpt_ftEmail').value  = task.ftEmail  || profile.email || '';
+  document.getElementById('rpt_customer').value = task.customer || '';
+  document.getElementById('rpt_location').value = task.location || '';
+  document.getElementById('rpt_date').value     = task.date     || new Date().toISOString().split('T')[0];
+  showScreen('report');
+  showToast('📝 Form pre-filled from your visit plan');
+}
+
+async function submitReport() {
+  const taskId   = document.getElementById('rpt_taskId').value.trim();
+  const ftName   = document.getElementById('rpt_ftName').value.trim();
+  const ftEmail  = document.getElementById('rpt_ftEmail').value.trim();
+  const date     = document.getElementById('rpt_date').value;
+  const customer = document.getElementById('rpt_customer').value.trim();
+  const status   = document.querySelector('input[name="visitStatus"]:checked')?.value || 'Visited';
+
+  if (!ftName || !ftEmail || !customer) {
+    showToast('⚠️ Please fill in all required fields'); return;
+  }
+
+  const products = [...document.querySelectorAll('input[name="products"]:checked')].map(c => c.value);
+  const orderTaken = document.querySelector('input[name="orderTaken"]:checked')?.value || 'No';
+
+  const payload = {
+    action:       'callreport',
+    timestamp:    new Date().toISOString(),
+    ftName,
+    ftEmail,
+    visitDate:    date,
+    taskId,
+    customerName: customer,
+    farmerName:   document.getElementById('rpt_farmer').value,
+    location:     document.getElementById('rpt_location').value,
+    acreage:      document.getElementById('rpt_acreage').value,
+    products:     products.join(', '),
+    orderTaken,
+    orderDetails: document.getElementById('rpt_orderDetails').value,
+    visitStatus:  status,
+    reason:       document.getElementById('rpt_reason').value,
+    nextSteps:    document.getElementById('rpt_nextSteps').value,
+    notes:        document.getElementById('rpt_notes').value,
+  };
+
+  await submitWithOfflineFallback(payload, 'submitReportBtn', 'Report submitted! ✅ Manager will be notified.');
+
+  // Update local task status
+  if (taskId) updateLocalTaskStatus(taskId, status);
+  loadTodayTasks();
+}
+
+// ── OFFLINE SUBMIT ─────────────────────────────────────────
+async function submitWithOfflineFallback(payload, btnId, successMsg) {
+  const btn = document.getElementById(btnId);
+  const origHTML = btn.innerHTML;
+  btn.innerHTML = '<div class="spinner"></div> Submitting...';
+  btn.disabled  = true;
+
+  if (!isOnline) {
+    saveToOfflineQueue(payload);
+    btn.innerHTML = origHTML;
+    btn.disabled  = false;
+    showToast('📥 Saved offline — will sync when connected');
+    checkOfflineQueue();
+    return;
+  }
+
+  try {
+    const formData = new FormData();
+    Object.entries(payload).forEach(([k, v]) => formData.append(k, v));
+
+    const res = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: formData });
+    if (res.ok) {
+      showToast(successMsg);
+      saveToHistory(payload);
+      loadHistory();
+    } else {
+      throw new Error('Server error');
+    }
+  } catch (err) {
+    // Save offline if fetch fails
+    saveToOfflineQueue(payload);
+    showToast('📥 Saved offline — will retry when connected');
+    checkOfflineQueue();
+  }
+
+  btn.innerHTML = origHTML;
+  btn.disabled  = false;
+}
+
+// ── OFFLINE QUEUE ──────────────────────────────────────────
+function saveToOfflineQueue(payload) {
+  const queue = getOfflineQueue();
+  queue.push({ ...payload, savedAt: new Date().toISOString() });
+  localStorage.setItem(CONFIG.OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+}
+
+function getOfflineQueue() {
+  return JSON.parse(localStorage.getItem(CONFIG.OFFLINE_QUEUE_KEY) || '[]');
+}
+
+function checkOfflineQueue() {
+  const queue = getOfflineQueue();
+  const banner = document.getElementById('queueBanner');
+  const queueInfo = document.getElementById('queueInfo');
+  if (queue.length > 0) {
+    banner.style.display = 'flex';
+    document.getElementById('queueCount').textContent = queue.length + ' submission' + (queue.length > 1 ? 's' : '') + ' pending sync';
+  } else {
+    banner.style.display = 'none';
+  }
+  if (queueInfo) queueInfo.innerHTML = 'Queued items: <strong>' + queue.length + '</strong>';
+}
+
+async function syncOfflineQueue() {
+  const queue = getOfflineQueue();
+  if (queue.length === 0 || !isOnline) return;
+
+  const badge = document.getElementById('syncBadge');
+  badge.classList.add('syncing');
+  document.getElementById('syncLabel').textContent = 'Syncing...';
+
+  const remaining = [];
+  for (const item of queue) {
+    try {
+      const formData = new FormData();
+      Object.entries(item).forEach(([k, v]) => formData.append(k, v));
+      const res = await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: formData });
+      if (!res.ok) remaining.push(item);
+      else saveToHistory(item);
+    } catch { remaining.push(item); }
+  }
+
+  localStorage.setItem(CONFIG.OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
+  badge.classList.remove('syncing');
+  updateSyncBadge();
+  checkOfflineQueue();
+  if (remaining.length < queue.length) {
+    showToast('✅ ' + (queue.length - remaining.length) + ' item(s) synced!');
+    loadHistory();
+  }
+}
+
+function syncNow() {
+  if (!isOnline) { showToast('📡 You are offline — connect to sync'); return; }
+  syncOfflineQueue();
+}
+
+function clearQueue() {
+  if (confirm('Clear all offline queue? This cannot be undone.')) {
+    localStorage.removeItem(CONFIG.OFFLINE_QUEUE_KEY);
+    checkOfflineQueue();
+    showToast('🗑️ Queue cleared');
+  }
+}
+
+// ── TASKS (from morning reminder data) ─────────────────────
+function loadTodayTasks() {
+  const today    = new Date().toLocaleDateString('en-GB'); // dd/mm/yyyy
+  const tasks    = JSON.parse(localStorage.getItem(CONFIG.TASKS_KEY) || '[]');
+  todayTasks     = tasks.filter(t => t.date === today);
+
+  const planned  = todayTasks.length;
+  const visited  = todayTasks.filter(t => t.status === 'Visited').length;
+  const pending  = todayTasks.filter(t => t.status === 'Pending').length;
+  const rate     = planned > 0 ? Math.round(visited / planned * 100) : 0;
+
+  document.getElementById('statPlanned').textContent = planned || '—';
+  document.getElementById('statVisited').textContent = visited || '—';
+  document.getElementById('statPending').textContent = pending || '—';
+  document.getElementById('statRate').textContent    = planned > 0 ? rate + '%' : '—';
+
+  const container = document.getElementById('todayVisits');
+  if (todayTasks.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📅</div>
+        <h3>No visits today</h3>
+        <p>No tasks loaded for today. Your manager may still need to approve your workplan.</p>
+        <button class="btn btn-secondary" style="margin:12px auto 0;display:flex" onclick="showScreen('workplan')">📋 Submit Workplan</button>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = todayTasks.map((task, i) => `
+    <div class="visit-card">
+      <div class="visit-card-header">
+        <div class="visit-number">${i + 1}</div>
+        <div>
+          <div class="visit-customer">${task.customer}</div>
+          <div class="visit-meta">${task.taskId || ''}</div>
+        </div>
+        <span class="visit-status status-${task.status === 'Visited' ? 'visited' : task.status === 'Not Visited' ? 'missed' : 'pending'}">
+          ${task.status || 'Pending'}
+        </span>
+      </div>
+      <div class="visit-card-body">
+        <div class="visit-detail"><span class="detail-icon">📍</span>${task.location || 'No location set'}</div>
+        <div class="visit-detail"><span class="detail-icon">🎯</span>${task.purpose || 'No purpose specified'}</div>
+      </div>
+      <div class="visit-actions">
+        <button class="btn btn-primary" onclick='fillReportFromTask(${JSON.stringify(task)})' style="font-size:13px">
+          ✍️ Submit Report
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function updateLocalTaskStatus(taskId, status) {
+  const tasks = JSON.parse(localStorage.getItem(CONFIG.TASKS_KEY) || '[]');
+  const idx   = tasks.findIndex(t => t.taskId === taskId);
+  if (idx > -1) { tasks[idx].status = status; localStorage.setItem(CONFIG.TASKS_KEY, JSON.stringify(tasks)); }
+}
+
+// ── HISTORY ────────────────────────────────────────────────
+function saveToHistory(payload) {
+  const history = JSON.parse(localStorage.getItem(CONFIG.HISTORY_KEY) || '[]');
+  history.unshift({ ...payload, submittedAt: new Date().toISOString() });
+  // Keep last 100
+  localStorage.setItem(CONFIG.HISTORY_KEY, JSON.stringify(history.slice(0, 100)));
+}
+
+function loadHistory() {
+  const history  = JSON.parse(localStorage.getItem(CONFIG.HISTORY_KEY) || '[]');
+  const thisWeek = getThisWeekItems(history);
+
+  const workplans   = thisWeek.filter(h => h.action === 'workplan');
+  const reports     = thisWeek.filter(h => h.action === 'callreport');
+  const visited     = reports.filter(h => h.visitStatus === 'Visited');
+  const orders      = reports.filter(h => h.orderTaken === 'Yes');
+  const rate        = reports.length > 0 ? Math.round(visited.length / reports.length * 100) : 0;
+
+  document.getElementById('histTotal').textContent   = reports.length || '—';
+  document.getElementById('histVisited').textContent = visited.length || '—';
+  document.getElementById('histOrders').textContent  = orders.length  || '—';
+  document.getElementById('histRate').textContent    = reports.length > 0 ? rate + '%' : '—';
+
+  const list = document.getElementById('historyList');
+  if (history.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><h3>No history yet</h3><p>Submitted workplans and call reports will appear here.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = history.slice(0, 20).map(item => {
+    const isWorkplan = item.action === 'workplan';
+    const date       = new Date(item.submittedAt).toLocaleDateString('en-KE', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+    const statusColor = isWorkplan ? 'var(--green-100)' : item.visitStatus === 'Visited' ? 'var(--green-100)' : 'var(--red-light)';
+    const statusText  = isWorkplan ? '📋' : item.visitStatus === 'Visited' ? '✅' : '❌';
+    return `
+      <div class="history-item">
+        <div class="history-icon" style="background:${statusColor}">${statusText}</div>
+        <div class="history-info">
+          <div class="history-title">${isWorkplan ? 'Workplan — Week of ' + (item.weekStart || '—') : (item.customerName || 'Visit report')}</div>
+          <div class="history-date">${date}</div>
+        </div>
+        <div class="history-status" style="color:${isWorkplan ? 'var(--green-700)' : item.visitStatus === 'Visited' ? 'var(--green-700)' : 'var(--red)'}">
+          ${isWorkplan ? 'Submitted' : item.visitStatus || '—'}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function getThisWeekItems(history) {
+  const now    = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  monday.setHours(0,0,0,0);
+  return history.filter(h => new Date(h.submittedAt) >= monday);
+}
+
+// ── GPS LOCATION ───────────────────────────────────────────
+function getLocation() {
+  if (!navigator.geolocation) { showToast('GPS not supported on this device'); return; }
+  showToast('📍 Getting your location...');
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const coords = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+      document.getElementById('rpt_location').value = coords;
+      showToast('📍 Location captured!');
+    },
+    err => showToast('⚠️ Could not get location — enter manually')
+  );
+}
+
+// ── ONLINE STATUS ──────────────────────────────────────────
+function checkOnlineStatus() { updateSyncBadge(); }
+
+function updateSyncBadge() {
+  const badge = document.getElementById('syncBadge');
+  const label = document.getElementById('syncLabel');
+  badge.className = 'sync-badge' + (isOnline ? '' : ' offline');
+  label.textContent = isOnline ? 'Online' : 'Offline';
+}
+
+// ── TOAST ──────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── AUTO-SYNC on visibility ────────────────────────────────
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isOnline) syncOfflineQueue();
+});
+</script>
+</body>
+</html>
