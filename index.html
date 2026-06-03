@@ -910,6 +910,50 @@ textarea.form-control { resize: none; min-height: 88px; }
       </div>
     </div>
 
+    <!-- ADMIN -->
+    <div class="screen" id="screen-admin">
+      <div class="section-title" style="margin-bottom:4px">⚙️ Team Admin</div>
+      <p style="font-size:13px;color:var(--gray-400);margin-bottom:16px">Manage Field Technicians. Changes sync to the Google Sheet database immediately.</p>
+
+      <div class="card">
+        <div class="card-title">➕ Add New Field Technician</div>
+        <div class="form-group">
+          <label class="form-label">Full Name <span class="req">*</span></label>
+          <input type="text" class="form-control" id="admin_ftName" placeholder="e.g. John Kamau">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address <span class="req">*</span></label>
+          <input type="email" class="form-control" id="admin_ftEmail" placeholder="john.kamau@gmail.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Region <span class="req">*</span></label>
+          <select class="form-control" id="admin_region">
+            <option value="">Select region...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Manager <span class="req">*</span></label>
+          <select class="form-control" id="admin_manager">
+            <option value="">Select manager...</option>
+            <option value="wscl.marketing@gmail.com">Arnold Ojenda</option>
+            <option value="milton.onyara@westernseedcompany.com">Milton Murunga Onyara</option>
+            <option value="marketing@westernseedcompany.com">Joel Bania</option>
+            <option value="james.osore@westernseedcompany.com">James Osore</option>
+            <option value="tarek.albalah@westernseedcompany.com">Tarek Albala</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-full" id="addFTBtn" onclick="addNewFT()">+ Add Field Technician</button>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Current Team (<span id="ftCount">—</span>)</div>
+        <button class="btn btn-secondary" onclick="fetchFTDatabase().then(renderAdminFTList)" style="padding:6px 12px;font-size:12px;border-radius:8px;border:1px solid var(--gray-200)">🔄 Refresh</button>
+      </div>
+      <div id="adminFTList">
+        <div class="empty-state"><div class="empty-state-icon">⏳</div><h3>Loading...</h3></div>
+      </div>
+    </div>
+
     <!-- PROFILE -->
     <div class="screen" id="screen-profile">
       <div class="profile-header">
@@ -987,6 +1031,10 @@ textarea.form-control { resize: none; min-height: 88px; }
       <span class="nav-icon">📊</span>
       <span>History</span>
     </button>
+    <button class="nav-item" onclick="showScreen('admin');renderAdminFTList();document.getElementById('ftCount').textContent=DB.fts.length" id="nav-admin">
+      <span class="nav-icon">⚙️</span>
+      <span>Admin</span>
+    </button>
     <button class="nav-item" onclick="showScreen('profile')" id="nav-profile">
       <span class="nav-icon">👤</span>
       <span>Profile</span>
@@ -1015,21 +1063,17 @@ textarea.form-control { resize: none; min-height: 88px; }
 
 // ── CONFIG — update with your real values ──────────────────
 const CONFIG = {
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzKDUAhH0JPRMUV8zVBMiG3A3gOjUvJCTwNwHvG98qjGxt1gaNGYDr-8kk4NzmGmiBu/exec',
-  FT_NAMES: [
-    // Add all Field Technician names here — must match Team_Directory tab exactly
-    'Arnold Ojenda',
-    'James Mwangi',
-    'Mary Njeri',
-    'Peter Ochieng',
-    'Grace Wambui',
-    // Add more FT names here...
-  ],
+  SCRIPT_URL:        'https://script.google.com/macros/s/AKfycbzKDUAhH0JPRMUV8zVBMiG3A3gOjUvJCTwNwHvG98qjGxt1gaNGYDr-8kk4NzmGmiBu/exec',
   OFFLINE_QUEUE_KEY: 'wsc_offline_queue',
   PROFILE_KEY:       'wsc_profile',
   TASKS_KEY:         'wsc_tasks',
   HISTORY_KEY:       'wsc_history',
+  DB_CACHE_KEY:      'wsc_ft_database',
+  DB_CACHE_TTL:      3600000, // 1 hour in ms — refresh FT list from Sheet every hour
 };
+
+// Live database loaded from Google Sheet
+let DB = { fts: [], regions: [], managers: {} };
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
@@ -1041,14 +1085,16 @@ let todayTasks = [];
 // ── INIT ──────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   registerSW();
-  loadProfile();
-  initGreeting();
-  initWorkplanForm();
-  prefillReportForm();
-  loadTodayTasks();
-  loadHistory();
   checkOnlineStatus();
-  checkOfflineQueue();
+  loadFTDatabase().then(() => {
+    loadProfile();
+    initGreeting();
+    initWorkplanForm();
+    prefillReportForm();
+    loadTodayTasks();
+    loadHistory();
+    checkOfflineQueue();
+  });
 
   window.addEventListener('online',  () => { isOnline = true;  updateSyncBadge(); syncOfflineQueue(); });
   window.addEventListener('offline', () => { isOnline = false; updateSyncBadge(); });
@@ -1061,6 +1107,175 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+
+// ── DATABASE — Load FTs from Google Sheet ─────────────────
+async function loadFTDatabase() {
+  // Try cache first (avoids slow network on startup)
+  const cached = localStorage.getItem(CONFIG.DB_CACHE_KEY);
+  if (cached) {
+    try {
+      const { data, timestamp } = JSON.parse(cached);
+      DB = data;
+      populateFTDropdowns();
+      populateRegionDropdowns();
+      // Refresh in background if cache is old
+      if (Date.now() - timestamp > CONFIG.DB_CACHE_TTL) fetchFTDatabase();
+      return;
+    } catch(e) {}
+  }
+  // No cache — fetch from Sheet
+  await fetchFTDatabase();
+}
+
+async function fetchFTDatabase() {
+  if (!navigator.onLine) return;
+  try {
+    const res  = await fetch(CONFIG.SCRIPT_URL + '?action=getFTList');
+    const data = await res.json();
+    DB = data;
+    localStorage.setItem(CONFIG.DB_CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() }));
+    populateFTDropdowns();
+    populateRegionDropdowns();
+    console.log('FT Database loaded:', DB.fts.length, 'FTs');
+  } catch(err) {
+    console.log('Could not fetch FT database:', err);
+    showToast('⚠️ Could not refresh FT list — using cached data');
+  }
+}
+
+function populateFTDropdowns() {
+  const nameSelects = ['wp_ftName', 'prof_name'];
+  nameSelects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    // Keep first placeholder option
+    sel.innerHTML = '<option value="">Select your name...</option>';
+    DB.fts.forEach(ft => {
+      const opt = document.createElement('option');
+      opt.value = ft.name;
+      opt.textContent = ft.name;
+      opt.dataset.email  = ft.email;
+      opt.dataset.region = ft.region;
+      if (ft.name === profile.name) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+
+  // Auto-fill email and region when FT name is selected
+  ['wp_ftName', 'prof_name'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.onchange = function() {
+      const opt = this.options[this.selectedIndex];
+      if (id === 'wp_ftName') {
+        if (opt.dataset.email)  document.getElementById('wp_ftEmail').value  = opt.dataset.email;
+        if (opt.dataset.region) document.getElementById('wp_region').value   = opt.dataset.region;
+      } else {
+        if (opt.dataset.email)  document.getElementById('prof_email').value  = opt.dataset.email;
+        if (opt.dataset.region) document.getElementById('prof_region').value = opt.dataset.region;
+      }
+    };
+  });
+}
+
+function populateRegionDropdowns() {
+  const regionSelects = ['wp_region', 'prof_region', 'admin_region'];
+  regionSelects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Select region...</option>';
+    DB.regions.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r;
+      opt.textContent = r;
+      if (r === current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+// ── ADMIN — Add / Deactivate FTs ──────────────────────────
+async function addNewFT() {
+  const name    = document.getElementById('admin_ftName').value.trim();
+  const email   = document.getElementById('admin_ftEmail').value.trim();
+  const region  = document.getElementById('admin_region').value;
+  const manager = document.getElementById('admin_manager').value;
+
+  if (!name || !email || !region || !manager) {
+    showToast('⚠️ Please fill in all fields'); return;
+  }
+
+  const btn = document.getElementById('addFTBtn');
+  btn.innerHTML = '<div class="spinner"></div> Adding...';
+  btn.disabled = true;
+
+  try {
+    const formData = new FormData();
+    formData.append('action', 'addFT');
+    formData.append('ftName', name);
+    formData.append('ftEmail', email);
+    formData.append('region', region);
+    formData.append('managerEmail', manager);
+    await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: formData });
+    showToast('✅ ' + name + ' added!');
+    // Clear form
+    ['admin_ftName','admin_ftEmail'].forEach(id => document.getElementById(id).value = '');
+    // Refresh database
+    await fetchFTDatabase();
+    renderAdminFTList();
+  } catch(err) {
+    showToast('❌ Error adding FT — try again');
+  }
+
+  btn.innerHTML = '+ Add FT';
+  btn.disabled = false;
+}
+
+async function deactivateFT(ftEmail, ftName) {
+  if (!confirm('Remove ' + ftName + ' from the active list?')) return;
+  try {
+    const formData = new FormData();
+    formData.append('action', 'deactivateFT');
+    formData.append('ftEmail', ftEmail);
+    await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: formData });
+    showToast('✅ ' + ftName + ' deactivated');
+    await fetchFTDatabase();
+    renderAdminFTList();
+  } catch(err) {
+    showToast('❌ Error — try again');
+  }
+}
+
+function renderAdminFTList() {
+  const list = document.getElementById('adminFTList');
+  if (!list) return;
+  if (DB.fts.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">👥</div><h3>No FTs loaded</h3><p>Connect to internet to load the FT list.</p></div>';
+    return;
+  }
+  // Group by region
+  const byRegion = {};
+  DB.fts.forEach(ft => {
+    const r = ft.region || 'No Region';
+    if (!byRegion[r]) byRegion[r] = [];
+    byRegion[r].push(ft);
+  });
+  list.innerHTML = Object.entries(byRegion).map(([region, fts]) => `
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--green-700);margin-bottom:8px;padding:4px 0;border-bottom:1px solid var(--gray-200)">${region}</div>
+      ${fts.map(ft => `
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--white);border:1px solid var(--gray-200);border-radius:8px;margin-bottom:6px">
+          <div style="width:34px;height:34px;border-radius:50%;background:var(--green-100);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--green-700);flex-shrink:0">${ft.name.charAt(0)}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:600;color:var(--gray-800)">${ft.name}</div>
+            <div style="font-size:11px;color:var(--gray-400);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ft.email || 'No email'}</div>
+          </div>
+          <button onclick="deactivateFT('${ft.email}','${ft.name}')" style="background:var(--red-light);color:var(--red);border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0">Remove</button>
+        </div>`).join('')}
+    </div>`).join('');
+}
 
 // ── SERVICE WORKER ─────────────────────────────────────────
 function registerSW() {
@@ -1102,19 +1317,8 @@ function initGreeting() {
 function loadProfile() {
   profile = JSON.parse(localStorage.getItem(CONFIG.PROFILE_KEY) || '{}');
 
-  // Populate FT name dropdowns
-  const nameSelects = ['wp_ftName','prof_name'];
-  nameSelects.forEach(id => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    CONFIG.FT_NAMES.forEach(name => {
-      const opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name;
-      if (name === profile.name) opt.selected = true;
-      sel.appendChild(opt);
-    });
-  });
+  // Populate FT name dropdowns from live database
+  populateFTDropdowns();
 
   if (profile.email)  { document.getElementById('wp_ftEmail').value  = profile.email;  document.getElementById('prof_email').value  = profile.email; }
   if (profile.region) { document.getElementById('wp_region').value   = profile.region; document.getElementById('prof_region').value = profile.region; }
